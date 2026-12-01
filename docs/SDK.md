@@ -48,7 +48,7 @@ def my_job():
 ```
 
 ```bash
-curl -X POST http://localhost:3000/ping/your-ping-key -d '{"status":"fail","exit_code":1,"output":"..."}'
+curl -X POST http://localhost:3000/ping/your-ping-key -H 'Content-Type: application/json' -d '{"status":"fail","exit_code":1,"output":"..."}'
 curl http://localhost:3000/ping/your-ping-key/$?          # one-liner: 0 = success, else failure
 curl http://localhost:3000/ping/your-ping-key/start       # hung-job detection: start, then the result at the end
 ```

@@ -1624,7 +1624,9 @@ document.addEventListener('keydown', e => {
 
 // ─── Raccourcis clavier ───────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
-  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return
+  // Pas de raccourci pendant une saisie (listes déroulantes comprises) ni avec Ctrl/Alt/Cmd : Ctrl+R et Ctrl+1… sont au navigateur.
+  const el = document.activeElement
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key==='r'||e.key==='R') { e.preventDefault(); refreshAll(); toast(t('toast.refreshed'),'ok') }
   if (e.key==='/'){ e.preventDefault(); document.getElementById('search').focus() }
   if (e.key==='Escape') {

@@ -108,10 +108,11 @@ APP_URL=http://localhost:3000
 ## Intégrer un cron job (en 1 ligne)
 
 ```bash
-# Bash — ajouter à la fin de votre script
-curl -sX POST http://localhost:3000/ping/VOTRE_PING_KEY \
-  -H "Content-Type: application/json" \
-  -d "{\"status\":\"$([ $? -eq 0 ] && echo success || echo fail)\",\"exit_code\":$?,\"output\":\"$LOG\"}"
+# Bash — juste après la commande du job : envoie son code de sortie
+./backup.sh; curl -fsS -m 10 --retry 3 http://localhost:3000/ping/VOTRE_PING_KEY/$?
+
+# Pour envoyer aussi les logs (secrets masqués sur la machine avant l'envoi) : le SDK
+#   source /usr/local/lib/cronguard.sh && cg_run VOTRE_PING_KEY ./backup.sh
 ```
 
 ```javascript
