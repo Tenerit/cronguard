@@ -7,6 +7,25 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-01 — Alertes en anglais, image Docker publiée, correctifs
+
+### Ajouté — diagnostics dans la langue des alertes du compte
+- Les 130 fiches de panne ont une version anglaise (`known-fixes.en.ts`) ; un test exige une traduction par fiche, avec le même nombre d'étapes.
+- Toutes les autres sources de cause suivent `clients.lang` : codes de sortie et codes curl / rsync / wget, constats du SDK sur la machine, vérification de la commande et du script, « cause non établie » et ses commandes de test. Un compte en anglais ne reçoit plus de phrase en français (5 tests).
+- La page « valider / corriger » ouverte depuis l'alerte et le playground suivent la même langue.
+- **Non fait, volontaire** : l'explication en langage simple par l'IA locale reste réservée aux comptes en français ; son prompt et ses garde-fous n'ont été mesurés qu'en français.
+
+### Distribution
+- Image tout-en-un publiée : `docker run … ghcr.io/tenerit/cronguard` (plus besoin de cloner et de construire).
+- Démo en lecture seule hébergée (Cloudflare Pages, `scripts/build-demo.sh`) ; elle suit la langue du navigateur, exemples de code compris.
+
+### Corrigé
+- Exemples de ping cassés : JSON envoyé sans `Content-Type` (corps ignoré par l'API) dans le tiroir du dashboard et `docs/SDK.md` ; guillemets non échappés dans l'exemple bash de la doc ; `$?` relu après une substitution (toujours 0) dans le tiroir et `DEMARRAGE.md`. Les exemples envoient le code de sortie par l'URL et renvoient au SDK pour les logs.
+- Raccourcis clavier du dashboard déclenchés dans une liste déroulante ou avec Ctrl/Alt/Cmd (Ctrl+R, Ctrl+1…7 détournés du navigateur).
+
+### Sécurité (dépendances de développement uniquement)
+- `cross-spawn` (critique, injection de commande sous Windows) mis à jour ; `glob` et `minimatch` épinglés hors des versions vulnérables par `overrides`. Dépendances de production : 0 vulnérabilité connue, comme avant.
+
 ## [1.8.1] — 2026-11-18 — Correctif de sécurité (facturation Stripe), README simplifié
 
 ### Sécurité — facturation Stripe (2026-11-18)
