@@ -73,7 +73,7 @@ curl ne transmet que la réussite ou l'échec. Les SDK envoient aussi les logs (
 
 ## Ça marche bien ?
 
-On le teste sur de vraies pannes, pas sur des exemples écrits par nous. Dans trois labos, 28 problèmes de cron ont été tirés au sort sur StackExchange puis rejoués dans un vrai cron Debian. CronGuard en a détecté 19. Quand il a donné une cause, elle était juste 7 fois sur 8 ; le reste du temps, il a dit qu'il ne savait pas.
+Je le teste sur de vraies pannes, pas sur des exemples écrits par moi. Dans trois labos, j'ai tiré au sort 28 problèmes de cron sur StackExchange, puis je les ai rejoués dans un vrai cron Debian. CronGuard en a détecté 19. Quand il a donné une cause, elle était juste 7 fois sur 8 ; le reste du temps, il a dit qu'il ne savait pas.
 
 Son point faible : le job qui sort avec 0 sans avoir fait son travail. `CG_EXPECT` le couvre si vous savez quel fichier le job doit produire.
 
