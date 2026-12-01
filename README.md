@@ -5,7 +5,7 @@ Self-hosted cron monitoring that tells you why a job failed, not just that it di
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Tenerit/cronguard)](https://github.com/Tenerit/cronguard/releases)
 
-🇫🇷 [Version française](README.fr.md) · **[Live demo](https://cronguard-demo.pages.dev)** (read-only, sample data)
+🇫🇷 [Version française](README.fr.md) · **[Live demo](https://cronguard-f0t.pages.dev)** (read-only, sample data)
 
 ![CronGuard dashboard](docs/dashboard.jpg)
 
@@ -54,7 +54,7 @@ Then open http://localhost:3000/dashboard:
 
 The next failure shows up with what the SDK saw on the machine.
 
-Just want to look around? Try the [live demo](https://cronguard-demo.pages.dev) (read-only, sample data), or run `docker compose -f docker-compose.demo.yml up` (API key `cg_demo_dockerdemo123456`).
+Just want to look around? Try the [live demo](https://cronguard-f0t.pages.dev) (read-only, sample data), or run `docker compose -f docker-compose.demo.yml up` (API key `cg_demo_dockerdemo123456`).
 
 ## Monitoring a job by hand
 
