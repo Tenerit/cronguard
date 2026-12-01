@@ -5,7 +5,7 @@ Surveillance de crons auto-hébergée, qui vous dit pourquoi un job a planté, p
 [![Licence : MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Version](https://img.shields.io/github/v/release/Tenerit/cronguard)](https://github.com/Tenerit/cronguard/releases)
 
-🇬🇧 [English version](README.md)
+🇬🇧 [English version](README.md) · **[Démo en ligne](https://cronguard-demo.pages.dev)** (lecture seule, données d'exemple)
 
 ![Tableau de bord CronGuard](docs/dashboard.jpg)
 
@@ -41,10 +41,10 @@ Correction : appeler /usr/lib/postgresql/16/bin/pg_dump, ou définir PATH= en t�
 Il faut une machine Linux avec Docker.
 
 ```bash
-git clone https://github.com/Tenerit/cronguard && cd cronguard
-docker build -f Dockerfile.allinone -t cronguard .
-docker run -d --restart unless-stopped -p 3000:3000 -v cronguard-data:/data --name cronguard cronguard
+docker run -d --restart unless-stopped -p 3000:3000 -v cronguard-data:/data --name cronguard ghcr.io/tenerit/cronguard
 ```
+
+Pour construire l'image vous-même : `docker build -f Dockerfile.allinone -t cronguard .` depuis un clone du dépôt.
 
 Puis ouvrez http://localhost:3000/dashboard :
 
@@ -54,7 +54,7 @@ Puis ouvrez http://localhost:3000/dashboard :
 
 La prochaine panne arrive avec ce que le SDK a vu sur la machine.
 
-Juste pour regarder ? Ouvrez `src/api/dashboard.html?demo=1` dans un navigateur pour une démo en lecture seule, ou lancez `docker compose -f docker-compose.demo.yml up` (clé API `cg_demo_dockerdemo123456`).
+Juste pour regarder ? Essayez la [démo en ligne](https://cronguard-demo.pages.dev) (lecture seule, données d'exemple), ou lancez `docker compose -f docker-compose.demo.yml up` (clé API `cg_demo_dockerdemo123456`).
 
 ## Surveiller un job à la main
 

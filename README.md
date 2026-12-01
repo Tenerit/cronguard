@@ -5,7 +5,7 @@ Self-hosted cron monitoring that tells you why a job failed, not just that it di
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Tenerit/cronguard)](https://github.com/Tenerit/cronguard/releases)
 
-🇫🇷 [Version française](README.fr.md)
+🇫🇷 [Version française](README.fr.md) · **[Live demo](https://cronguard-demo.pages.dev)** (read-only, sample data)
 
 ![CronGuard dashboard](docs/dashboard.jpg)
 
@@ -41,10 +41,10 @@ Fix: call /usr/lib/postgresql/16/bin/pg_dump, or set PATH= at the top of the cro
 You need a Linux machine with Docker.
 
 ```bash
-git clone https://github.com/Tenerit/cronguard && cd cronguard
-docker build -f Dockerfile.allinone -t cronguard .
-docker run -d --restart unless-stopped -p 3000:3000 -v cronguard-data:/data --name cronguard cronguard
+docker run -d --restart unless-stopped -p 3000:3000 -v cronguard-data:/data --name cronguard ghcr.io/tenerit/cronguard
 ```
+
+To build it yourself instead: `docker build -f Dockerfile.allinone -t cronguard .` from a clone of this repo.
 
 Then open http://localhost:3000/dashboard:
 
@@ -54,7 +54,7 @@ Then open http://localhost:3000/dashboard:
 
 The next failure shows up with what the SDK saw on the machine.
 
-Just want to look around? Open `src/api/dashboard.html?demo=1` in a browser for a read-only demo with sample data, or run `docker compose -f docker-compose.demo.yml up` (API key `cg_demo_dockerdemo123456`).
+Just want to look around? Try the [live demo](https://cronguard-demo.pages.dev) (read-only, sample data), or run `docker compose -f docker-compose.demo.yml up` (API key `cg_demo_dockerdemo123456`).
 
 ## Monitoring a job by hand
 

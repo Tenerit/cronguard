@@ -52,3 +52,6 @@ eval/field-lab/gen/
 eval/silent-errors/out/
 eval/field-lab-2/gen/
 eval/field-lab-*/gen/
+
+# Cloudflare Pages demo build output
+demo-site/
