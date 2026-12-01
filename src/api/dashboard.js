@@ -1063,13 +1063,13 @@ function renderDrawerBody(m, history, analyses) {
     <div class="d-section">
       <div class="d-section-title">ping_key <button class="key-copy" data-click="copyText" data-args="${esc(JSON.stringify([`${m.ping_key}`, `${t('dr.pingKeyCopied')}`]))}">${t('dr.copy')}</button></div>
       <div class="key-box"><span style="word-break:break-all">${m.ping_key}</span></div>
-      <div class="curl-box">curl -sX POST ${BASE_URL}/ping/${m.ping_key} \\
+      <div class="curl-box">curl -fsS -X POST ${BASE_URL}/ping/${m.ping_key} \\
+  -H 'Content-Type: application/json' \\
   -d '{"status":"success","duration_ms":1200}'
 
 # ${LANG === 'fr' ? 'ou en bash' : 'or from bash'}
-./${LANG === 'fr' ? 'mon-script' : 'my-script'}.sh && curl -sX POST \\
-  ${BASE_URL}/ping/${m.ping_key} \\
-  -d "{\"status\":\"success\",\"exit_code\":$?,\"records\":$COUNT}"</div>
+./${LANG === 'fr' ? 'mon-script' : 'my-script'}.sh; curl -fsS \\
+  ${BASE_URL}/ping/${m.ping_key}/$?</div>
       <div style="margin-top:8px;font-size:10px;font-family:var(--mono);color:var(--text3)">
         ${t('dr.statusPage')}
         <a href="${BASE_URL}/status/${m.id}" target="_blank"

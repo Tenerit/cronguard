@@ -693,12 +693,13 @@ try{var _th=localStorage.getItem('cg_theme')||(window.matchMedia&&matchMedia('(p
 # Your existing script
 ./backup.sh
 STATUS=$?
-LOG=$(cat /var/log/backup.log 2>/dev/null | tail -50)
 
-# Ping CronGuard (replace YOUR_PING_KEY)
-curl -sX POST <span id="doc-url">http://localhost:3000</span>/ping/YOUR_PING_KEY \
-  -H "Content-Type: application/json" \
-  -d "{"status":"$([ $STATUS -eq 0 ] && echo success || echo fail)","exit_code":$STATUS,"output":"$LOG"}"
+# Ping CronGuard with the exit code (replace YOUR_PING_KEY)
+curl -fsS -m 10 --retry 3 <span id="doc-url">http://localhost:3000</span>/ping/YOUR_PING_KEY/$STATUS
+
+# To also send the logs (secrets masked on this machine first), use the SDK:
+#   source /usr/local/lib/cronguard.sh
+#   cg_run YOUR_PING_KEY ./backup.sh
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-bash"]'>copier</button></div>
 
           <div class="docs-code" id="code-node">// Node.js / TypeScript
