@@ -38,6 +38,8 @@ function toggleTheme() {
 // Activée par ?demo dans l'URL ou un hostname commençant par "demo.".
 // Permet d'héberger dashboard.html n'importe où (static) comme démo cliquable.
 const DEMO = /(?:[?&])demo\b/.test(location.search) || /^demo\./.test(location.hostname)
+// Textes de démo dans la langue de l'interface (les fiches serveur restent FR pour l'instant).
+const L = (fr, en) => LANG === 'fr' ? fr : en
 
 const D_NOW = Date.now()
 const dISO  = (minAgo) => new Date(D_NOW - minAgo * 60000).toISOString()
@@ -68,29 +70,29 @@ const DEMO_AN = [
     ping_exit_code:1, ping_output:'ConnectionError: connect ECONNREFUSED 10.0.1.45:5439\\nAll retries exhausted. Records: 0/847392',
     evidence:['ConnectionError: connect ECONNREFUSED 10.0.1.45:5439'],
     correlated_monitors:['sync-invoices'],
-    diag:{"cause":"Rien n'écoute sur l'adresse et le port appelés : service arrêté ou redémarré, mauvais port, ou service lié à une autre interface.","action":"Vérifier que le service cible tourne et écoute sur ce port (systemctl status, ss -ltnp), puis relancer le job.","prevention":"","checks":["nc -zv <hôte> <port> depuis la machine du job.","Sur la cible : ss -ltnp | grep <port>"],"severity":"medium","category":"network","confidence":"medium","data_impact":"possible","fix_minutes":15}  },
-  { id:'a2', explanation:"Deux transactions ont essayé de verrouiller les mêmes lignes dans un ordre différent, et la base a annulé l'une d'elles en raison d'un deadlock. Pour résoudre le problème, relancez la transaction en prenant toujours les verrous dans le même ordre et en raccourcissant les transactions.", monitor_id:'d6', monitorName:'cleanup-sessions', env:'production', alert_type:'fail', model_used:'knowledge', created_at:dISO(60*8), from_cache:false,
+    diag:{"cause":L("Rien n'écoute sur l'adresse et le port appelés : service arrêté ou redémarré, mauvais port, ou service lié à une autre interface.","Nothing is listening on the address and port called: the service is stopped or restarting, the port is wrong, or the service is bound to another interface."),"action":L("Vérifier que le service cible tourne et écoute sur ce port (systemctl status, ss -ltnp), puis relancer le job.","Check that the target service is running and listening on that port (systemctl status, ss -ltnp), then rerun the job."),"prevention":"","checks":[L("nc -zv <hôte> <port> depuis la machine du job.","nc -zv <host> <port> from the job's machine."),L("Sur la cible : ss -ltnp | grep <port>","On the target: ss -ltnp | grep <port>")],"severity":"medium","category":"network","confidence":"medium","data_impact":"possible","fix_minutes":15}  },
+  { id:'a2', explanation:L("Deux transactions ont essayé de verrouiller les mêmes lignes dans un ordre différent, et la base a annulé l'une d'elles en raison d'un deadlock. Pour résoudre le problème, relancez la transaction en prenant toujours les verrous dans le même ordre et en raccourcissant les transactions.","Two transactions tried to lock the same rows in a different order, and the database cancelled one of them because of a deadlock. To fix it, rerun the transaction, always take locks in the same order, and keep transactions short."), monitor_id:'d6', monitorName:'cleanup-sessions', env:'production', alert_type:'fail', model_used:'knowledge', created_at:dISO(60*8), from_cache:false,
     confidence:'high', data_impact:'none', fix_minutes:15, severity:'medium', category:'database',
     ping_exit_code:1, ping_output:'ERROR: deadlock detected\\nProcess 12345 waits for ShareLock on transaction 88472',
     evidence:['ERROR: deadlock detected'],
-    known_fix:{"id":"db-deadlock","title":"Interblocage (deadlock) entre transactions","steps":["Relancer la transaction : un deadlock est transitoire, la base en a annulé une.","Prendre les verrous dans le même ordre partout (trier les ids avant les UPDATE).","Raccourcir les transactions ; découper les gros lots."]},
+    known_fix:{"id":"db-deadlock","title":L("Interblocage (deadlock) entre transactions","Deadlock between transactions"),"steps":[L("Relancer la transaction : un deadlock est transitoire, la base en a annulé une.","Rerun the transaction: a deadlock is transient, the database cancelled one of them."),L("Prendre les verrous dans le même ordre partout (trier les ids avant les UPDATE).","Take locks in the same order everywhere (sort ids before the UPDATEs)."),L("Raccourcir les transactions ; découper les gros lots.","Keep transactions short; split large batches.")]},
     correlated_monitors:[],
-    diag:{"cause":"Deux transactions concurrentes verrouillent les mêmes lignes dans un ordre différent : la base en a annulé une (deadlock).","action":"Relancer la transaction et prendre les verrous dans le même ordre partout, avec des lots plus petits.","prevention":"","checks":["Prendre les verrous dans le même ordre partout (trier les ids avant les UPDATE).","Raccourcir les transactions ; découper les gros lots."],"severity":"medium","category":"database","confidence":"high","data_impact":"none","fix_minutes":15}  },
-  { id:'a3', explanation:"Trop de requêtes ont été envoyées à l'API dans la fenêtre autorisée, ce qui a dépassé sa limite de débit. Il faut respecter le délai indiqué dans Retry-After en utilisant un étalement exponentiel des appels et en vérifiant que seul un job utilise la clé API à la fois.", monitor_id:'d3', monitorName:'sync-invoices', env:'production', alert_type:'timeout', model_used:'knowledge', created_at:dISO(28), from_cache:false,
+    diag:{"cause":L("Deux transactions concurrentes verrouillent les mêmes lignes dans un ordre différent : la base en a annulé une (deadlock).","Two concurrent transactions lock the same rows in a different order: the database cancelled one of them (deadlock)."),"action":L("Relancer la transaction et prendre les verrous dans le même ordre partout, avec des lots plus petits.","Rerun the transaction and take locks in the same order everywhere, with smaller batches."),"prevention":"","checks":[L("Prendre les verrous dans le même ordre partout (trier les ids avant les UPDATE).","Take locks in the same order everywhere (sort ids before the UPDATEs)."),L("Raccourcir les transactions ; découper les gros lots.","Keep transactions short; split large batches.")],"severity":"medium","category":"database","confidence":"high","data_impact":"none","fix_minutes":15}  },
+  { id:'a3', explanation:L("Trop de requêtes ont été envoyées à l'API dans la fenêtre autorisée, ce qui a dépassé sa limite de débit. Il faut respecter le délai indiqué dans Retry-After en utilisant un étalement exponentiel des appels et en vérifiant que seul un job utilise la clé API à la fois.","Too many requests were sent to the API within the allowed window, which exceeded its rate limit. Wait for the delay given in Retry-After, back off exponentially, and make sure only one job uses the API key at a time."), monitor_id:'d3', monitorName:'sync-invoices', env:'production', alert_type:'timeout', model_used:'knowledge', created_at:dISO(28), from_cache:false,
     confidence:'high', data_impact:'none', fix_minutes:15, severity:'medium', category:'dependency',
     ping_exit_code:124, ping_output:'StripeRateLimitError: Too Many Requests\\n statusCode: 429\\n retry-after: 29',
     evidence:['StripeRateLimitError: Too Many Requests'],
-    known_fix:{"id":"http-429","title":"Limite de débit de l'API atteinte (429)","steps":["Respecter l'en-tête Retry-After et réessayer avec un délai exponentiel.","Étaler les appels (moins de parallélisme, lots plus petits).","Vérifier qu'un autre job n'utilise pas la même clé au même moment."]},
+    known_fix:{"id":"http-429","title":L("Limite de débit de l'API atteinte (429)","API rate limit reached (429)"),"steps":[L("Respecter l'en-tête Retry-After et réessayer avec un délai exponentiel.","Honour the Retry-After header and retry with exponential backoff."),L("Étaler les appels (moins de parallélisme, lots plus petits).","Spread the calls out (less parallelism, smaller batches)."),L("Vérifier qu'un autre job n'utilise pas la même clé au même moment.","Check that no other job uses the same key at the same time.")]},
     correlated_monitors:[],
-    diag:{"cause":"Trop de requêtes envoyées à l'API dans la fenêtre autorisée : sa limite de débit est atteinte.","action":"Respecter Retry-After avec un délai exponentiel et étaler les appels.","prevention":"","checks":["Respecter l'en-tête Retry-After et réessayer avec un délai exponentiel.","Vérifier qu'un autre job n'utilise pas la même clé au même moment."],"severity":"medium","category":"dependency","confidence":"high","data_impact":"none","fix_minutes":15}  },
+    diag:{"cause":L("Trop de requêtes envoyées à l'API dans la fenêtre autorisée : sa limite de débit est atteinte.","Too many requests sent to the API within the allowed window: its rate limit is reached."),"action":L("Respecter Retry-After avec un délai exponentiel et étaler les appels.","Honour Retry-After with exponential backoff and spread the calls out."),"prevention":"","checks":[L("Respecter l'en-tête Retry-After et réessayer avec un délai exponentiel.","Honour the Retry-After header and retry with exponential backoff."),L("Vérifier qu'un autre job n'utilise pas la même clé au même moment.","Check that no other job uses the same key at the same time.")],"severity":"medium","category":"dependency","confidence":"high","data_impact":"none","fix_minutes":15}  },
   // Résolution constatée : sortie réelle de contextDiff() (PATH fourni dans la crontab entre l'échec et la réussite).
   { id:'a4', monitor_id:'d4', monitorName:'reindex-search', env:'production', alert_type:'fail', model_used:'knowledge', created_at:dISO(60*26), from_cache:false,
     confidence:'high', data_impact:'none', fix_minutes:10, severity:'medium', category:'dependency',
     ping_exit_code:127, ping_output:'Reindexing products…\\n/opt/search/reindex.sh: line 4: es-reindex: command not found',
     evidence:['/opt/search/reindex.sh: line 4: es-reindex: command not found'],
     correlated_monitors:[],
-    resolution:{"changes":[{"kind":"env","label":"PATH","before":"/usr/bin:/bin","after":"/home/search/.local/bin:/usr/bin:/bin"}],"text":"Réparation constatée : PATH : /usr/bin:/bin → /home/search/.local/bin:/usr/bin:/bin","at":dISO(60*26-38)},
-    diag:{"cause":"Votre shell de connexion trouve « es-reindex » dans /home/search/.local/bin, le cron non : son PATH (/usr/bin:/bin) ne contient pas ce dossier.","action":"Appeler /home/search/.local/bin/es-reindex en chemin absolu, ou ajouter PATH=/home/search/.local/bin:/usr/bin:/bin en tête de la crontab.","prevention":"","checks":["cron démarre avec un PATH réduit (souvent /usr/bin:/bin) : un outil sous /usr/local/bin, nvm ou pyenv y est invisible.","Appeler la commande en chemin absolu (command -v <outil> pour le trouver), ou définir PATH= en tête de la crontab."],"category":"dependency","data_impact":"none"} },
+    resolution:{"changes":[{"kind":"env","label":"PATH","before":"/usr/bin:/bin","after":"/home/search/.local/bin:/usr/bin:/bin"}],"text":L("Réparation constatée : PATH : /usr/bin:/bin → /home/search/.local/bin:/usr/bin:/bin","Fix observed: PATH: /usr/bin:/bin → /home/search/.local/bin:/usr/bin:/bin"),"at":dISO(60*26-38)},
+    diag:{"cause":L("Votre shell de connexion trouve « es-reindex » dans /home/search/.local/bin, le cron non : son PATH (/usr/bin:/bin) ne contient pas ce dossier.","Your login shell finds \"es-reindex\" in /home/search/.local/bin, cron doesn't: its PATH (/usr/bin:/bin) doesn't include that folder."),"action":L("Appeler /home/search/.local/bin/es-reindex en chemin absolu, ou ajouter PATH=/home/search/.local/bin:/usr/bin:/bin en tête de la crontab.","Call /home/search/.local/bin/es-reindex by its absolute path, or add PATH=/home/search/.local/bin:/usr/bin:/bin at the top of the crontab."),"prevention":"","checks":[L("cron démarre avec un PATH réduit (souvent /usr/bin:/bin) : un outil sous /usr/local/bin, nvm ou pyenv y est invisible.","cron starts with a minimal PATH (often /usr/bin:/bin): a tool under /usr/local/bin, nvm or pyenv is invisible to it."),L("Appeler la commande en chemin absolu (command -v <outil> pour le trouver), ou définir PATH= en tête de la crontab.","Call the command by its absolute path (command -v <tool> finds it), or set PATH= at the top of the crontab.")],"category":"dependency","data_impact":"none"} },
 ].map(a => ({ ...a, diagnosis: JSON.stringify(a.diag), checks: a.diag.checks }))   // evidence / known_fix : sorties réelles de evidenceLines() / knownFix() sur ces logs
 
 const DEMO_CLIENT = { id:'demo', email:'demo@cronguard.dev', plan:'pro', slack_webhook:null, webhook_url:null,
@@ -101,7 +103,7 @@ const DEMO_TEAM = [
   { id:'t3', email:'view@cronguard.dev', role:'viewer',invited_by:'demo@cronguard.dev' },
 ]
 const DEMO_MAINT = [
-  { id:'m1', label:'Maintenance hebdo', cron_expr:'0 3 * * 0', duration_min:60, active:true, monitor_id:null, active_now:false },
+  { id:'m1', label:L('Maintenance hebdo','Weekly maintenance'), cron_expr:'0 3 * * 0', duration_min:60, active:true, monitor_id:null, active_now:false },
 ]
 const DEMO_IMPACT = { incidents:7, affectedMonitors:3, avgMttrMs:11*60000, totalDowntimeMs:96*60000, dataLoss:1, week:2, documented:4,
   recurring:[{ name:'etl-warehouse', n:3 }, { name:'sync-invoices', n:2 }] }
@@ -124,15 +126,15 @@ function demoLogs() {
 // Démo de la boucle d'apprentissage (fixtures) : une panne corrigée par l'équipe, une fiche d'équipe déjà active.
 const DEMO_LEARN = {
   candidates:   [{ signature:'exporter: error quota table locked by maintenance window <n>', occurrences:3, jobs:['export-reports','etl-warehouse'],
-                   lastSeen:dISO(60*5), cause:"Cause non établie (aucune fiche ne correspond) : le job s'arrête sur « exporter: ERROR quota table locked by maintenance window 7 ».",
-                   verifiedFix:'Attendre la fin de la maintenance (02h30) puis relancer, ou décaler le cron à 03h.', analysisId:'demo-a9' }],
+                   lastSeen:dISO(60*5), cause:L("Cause non établie (aucune fiche ne correspond) : le job s'arrête sur « exporter: ERROR quota table locked by maintenance window 7 ».","Cause not established (no known failure matches): the job stops on \"exporter: ERROR quota table locked by maintenance window 7\"."),
+                   verifiedFix:L('Attendre la fin de la maintenance (02h30) puis relancer, ou décaler le cron à 03h.','Wait for the maintenance to end (02:30) then rerun, or move the cron to 03:00.'), analysisId:'demo-a9' }],
   unrecognized: [{ signature:'exporter: error quota table locked by maintenance window <n>', occurrences:3, jobs:['export-reports','etl-warehouse'], verifiedFix:'x' },
                  { signature:'ledger: fatal reconciliation drift after <dur>, delta <size>', occurrences:2, jobs:['sync-invoices'], verifiedFix:null }],
   stats:        { learned: 4, unknown: 5, days: 30 },
 }
-const DEMO_TEAM_FIXES = [{ id:'demo-f1', match:'stale advisory lock', title:'Verrou consultatif orphelin', created_by:'ops@acme.example', created_at:dISO(60*24*6),
-  cause:"Panne déjà rencontrée et corrigée par votre équipe : « reconcile: ERROR stale advisory lock held by dead session ».",
-  action:'pg_terminate_backend sur la session morte puis relance du job.', category:'database' }]
+const DEMO_TEAM_FIXES = [{ id:'demo-f1', match:'stale advisory lock', title:L('Verrou consultatif orphelin','Orphaned advisory lock'), created_by:'ops@acme.example', created_at:dISO(60*24*6),
+  cause:L("Panne déjà rencontrée et corrigée par votre équipe : « reconcile: ERROR stale advisory lock held by dead session ».","Failure already seen and fixed by your team: \"reconcile: ERROR stale advisory lock held by dead session\"."),
+  action:L('pg_terminate_backend sur la session morte puis relance du job.','pg_terminate_backend on the dead session, then rerun the job.'), category:'database' }]
 
 function demoPreview(body) {
   const logs = (body.logs||'').toLowerCase()
@@ -141,12 +143,12 @@ function demoPreview(body) {
     /deadlock|lock|postgres|sql/.test(logs)           ? DEMO_AN[1].diag :
     /429|rate.?limit|stripe|api/.test(logs)           ? DEMO_AN[2].diag :
     // Fiche oom-killed (moteur actuel) ; explication = sortie réelle de l'essai 4b, cas oom-killer-137.
-    /oom|out of memory|killed|137/.test(logs)         ? { cause:"Le processus a dépassé la mémoire disponible ou la limite du conteneur : le noyau l'a tué (OOM killer, code 137).", action:"Réduire le pic mémoire (traitement par lots) ou relever la limite mémoire du conteneur ou de la machine.", prevention:'', checks:['dmesg -T | grep -i "killed process"'], severity:'critical', category:'resources', confidence:'high', data_impact:'possible', fix_minutes:30,
-      explanation:"Le processus a été tué par le noyau en raison d'une mémoire insuffisante (OOM killer). Vous pouvez réduire la consommation de mémoire en traitant les données par lots ou augmenter la limite de mémoire du conteneur ou de la machine." } :
-    { cause:'Démo : vos logs ne sont pas analysés ici.', action:'Lancez CronGuard en local pour analyser vos propres logs.', prevention:'', checks:[], severity:'medium', category:'unknown', confidence:'low', data_impact:'possible', fix_minutes:0 }
+    /oom|out of memory|killed|137/.test(logs)         ? { cause:L("Le processus a dépassé la mémoire disponible ou la limite du conteneur : le noyau l'a tué (OOM killer, code 137).","The process exceeded the available memory or the container limit: the kernel killed it (OOM killer, code 137)."), action:L("Réduire le pic mémoire (traitement par lots) ou relever la limite mémoire du conteneur ou de la machine.","Lower the memory peak (process in batches) or raise the memory limit of the container or machine."), prevention:'', checks:['dmesg -T | grep -i "killed process"'], severity:'critical', category:'resources', confidence:'high', data_impact:'possible', fix_minutes:30,
+      explanation:L("Le processus a été tué par le noyau en raison d'une mémoire insuffisante (OOM killer). Vous pouvez réduire la consommation de mémoire en traitant les données par lots ou augmenter la limite de mémoire du conteneur ou de la machine.","The kernel killed the process because memory ran out (OOM killer). Reduce memory use by processing the data in batches, or raise the memory limit of the container or machine.") } :
+    { cause:L('Démo : vos logs ne sont pas analysés ici.','Demo: your logs are not analysed here.'), action:L('Lancez CronGuard en local pour analyser vos propres logs.','Run CronGuard yourself to analyse your own logs.'), prevention:'', checks:[], severity:'medium', category:'unknown', confidence:'low', data_impact:'possible', fix_minutes:0 }
   const same = DEMO_AN.find(a => a.diag === pick)   // explications réelles de l'essai 4b (eval/archive/EXPLAIN.trial4b.md)
   return { ...pick, explanation: pick.explanation ?? same?.explanation ?? null,
-    model:'exemple enregistré, vos logs ne sont pas analysés', fromCache:false, _meta:{ logs_length:(body.logs||'').length } }
+    model:L('exemple enregistré, vos logs ne sont pas analysés','recorded example, your logs are not analysed'), fromCache:false, _meta:{ logs_length:(body.logs||'').length } }
 }
 
 // Crontab d'exemple : 5 lignes réelles du jeu de l'essai 2 du nommage (questions StackExchange).
@@ -158,11 +160,11 @@ MAILTO=ops@example.com
 0 17 * * * sudo tar -cpzf backupfolder/localhost.tar.gz /var/www
 * * * * * cd /home/administrator/www/my_application && RAILS_ENV=production /usr/bin/env rake import:import_twitter >> cron.log 2>> error.log`
 const DEMO_SUGGEST = {
-  '/home/cvs/backup/cvs_backupScript.sh': { name:'cvs-backup-script', role:'Effectue une sauvegarde du système CVS', critical:true, when:'du lundi au vendredi, à 05:00' },
-  '/home/myname/certbot-auto --quiet': { name:'renew-ssl-certs', role:'Renouvelle les certificats SSL', critical:false, when:'le lundi, toutes les minutes de 01:00 à 01:59' },
-  '/home/ubuntu/s3syncer.sh': { name:'s3-sync', role:'Synchronise le contenu avec S3', critical:true, when:'toutes les 5 minutes' },
-  'sudo tar -cpzf backupfolder/localhost.tar.gz /var/www': { name:'create-localhost-backup', role:'Crée une sauvegarde du dossier www local', critical:true, when:'tous les jours, à 17:00' },
-  'cd /home/administrator/www/my_application && RAILS_ENV=production /usr/bin/env rake import:import_twitter >> cron.log 2>> error.log': { name:'import-twitter-data', role:"Importe les données Twitter dans l'application", critical:false, when:'toutes les minutes' },
+  '/home/cvs/backup/cvs_backupScript.sh': { name:'cvs-backup-script', role:L('Effectue une sauvegarde du système CVS','Backs up the CVS system'), critical:true, when:L('du lundi au vendredi, à 05:00','Monday to Friday, at 05:00') },
+  '/home/myname/certbot-auto --quiet': { name:'renew-ssl-certs', role:L('Renouvelle les certificats SSL','Renews the SSL certificates'), critical:false, when:L('le lundi, toutes les minutes de 01:00 à 01:59','on Monday, every minute from 01:00 to 01:59') },
+  '/home/ubuntu/s3syncer.sh': { name:'s3-sync', role:L('Synchronise le contenu avec S3','Syncs content with S3'), critical:true, when:L('toutes les 5 minutes','every 5 minutes') },
+  'sudo tar -cpzf backupfolder/localhost.tar.gz /var/www': { name:'create-localhost-backup', role:L('Crée une sauvegarde du dossier www local','Backs up the local www folder'), critical:true, when:L('tous les jours, à 17:00','every day, at 17:00') },
+  'cd /home/administrator/www/my_application && RAILS_ENV=production /usr/bin/env rake import:import_twitter >> cron.log 2>> error.log': { name:'import-twitter-data', role:L("Importe les données Twitter dans l'application",'Imports Twitter data into the application'), critical:false, when:L('toutes les minutes','every minute') },
 }
 
 async function demoApi(path, opts={}) {
@@ -204,7 +206,7 @@ async function demoApi(path, opts={}) {
 
 function startDemo() {
   API_KEY = 'cg_demo_readonly'; BASE_URL = 'https://cron.your-server.io'   // affichage curl/docs ; api() court-circuite vers demoApi
-  window._activeModel = 'qwen2.5:7b (démo)'
+  window._activeModel = L('qwen2.5:7b (démo)', 'qwen2.5:7b (demo)')
   document.body.classList.add('is-demo')
   boot()
 }
@@ -231,7 +233,7 @@ setInterval(() => {
   const el = document.getElementById('live-ts')
   if (!el || !lastRefresh) return
   const s = Math.round((Date.now() - lastRefresh) / 1000)
-  el.textContent = s < 5 ? 'live' : `MàJ ${s}s`
+  el.textContent = s < 5 ? 'live' : (LANG === 'fr' ? `MàJ ${s}s` : `updated ${s}s ago`)
 }, 2000)
 
 // Journal
@@ -1064,8 +1066,8 @@ function renderDrawerBody(m, history, analyses) {
       <div class="curl-box">curl -sX POST ${BASE_URL}/ping/${m.ping_key} \\
   -d '{"status":"success","duration_ms":1200}'
 
-# ou en bash
-./mon-script.sh && curl -sX POST \\
+# ${LANG === 'fr' ? 'ou en bash' : 'or from bash'}
+./${LANG === 'fr' ? 'mon-script' : 'my-script'}.sh && curl -sX POST \\
   ${BASE_URL}/ping/${m.ping_key} \\
   -d "{\"status\":\"success\",\"exit_code\":$?,\"records\":$COUNT}"</div>
       <div style="margin-top:8px;font-size:10px;font-family:var(--mono);color:var(--text3)">

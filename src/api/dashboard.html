@@ -19,7 +19,7 @@ try{var _th=localStorage.getItem('cg_theme')||(window.matchMedia&&matchMedia('(p
 </div>
 
 <!-- Visite guidée (onboarding) -->
-<div class="tour-overlay" id="tour-overlay" data-click="endTour" data-self role="dialog" aria-modal="true" aria-label="Visite guidée">
+<div class="tour-overlay" id="tour-overlay" data-click="endTour" data-self role="dialog" aria-modal="true" aria-label="Visite guidée" data-i18n-aria="tour.aria">
   <div class="tour-ring" id="tour-ring"></div>
   <div class="tour-pop" id="tour-pop">
     <div class="tour-step" id="tour-step">1 / 6</div>
@@ -690,19 +690,19 @@ try{var _th=localStorage.getItem('cg_theme')||(window.matchMedia&&matchMedia('(p
           </div>
 
           <div class="docs-code" id="code-bash">#!/bin/bash
-# Votre script existant
+# Your existing script
 ./backup.sh
 STATUS=$?
 LOG=$(cat /var/log/backup.log 2>/dev/null | tail -50)
 
-# Ping CronGuard (remplacez VOTRE_PING_KEY)
-curl -sX POST <span id="doc-url">http://localhost:3000</span>/ping/VOTRE_PING_KEY \
+# Ping CronGuard (replace YOUR_PING_KEY)
+curl -sX POST <span id="doc-url">http://localhost:3000</span>/ping/YOUR_PING_KEY \
   -H "Content-Type: application/json" \
   -d "{"status":"$([ $STATUS -eq 0 ] && echo success || echo fail)","exit_code":$STATUS,"output":"$LOG"}"
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-bash"]'>copier</button></div>
 
           <div class="docs-code" id="code-node">// Node.js / TypeScript
-const PING_KEY = 'VOTRE_PING_KEY'
+const PING_KEY = 'YOUR_PING_KEY'
 const BASE_URL = '<span id="doc-url2">http://localhost:3000</span>'
 
 async function withMonitor(fn) {
@@ -722,16 +722,16 @@ async function withMonitor(fn) {
   }
 }
 
-// Utilisation
+// Usage
 await withMonitor(async () => {
   const count = await syncDatabase()
-  return count // nombre d'enregistrements traités
+  return count // number of records processed
 })
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-node"]'>copier</button></div>
 
           <div class="docs-code" id="code-python">import requests, time, traceback
 
-PING_KEY = 'VOTRE_PING_KEY'
+PING_KEY = 'YOUR_PING_KEY'
 BASE_URL = '<span id="doc-url3">http://localhost:3000</span>'
 
 def with_monitor(fn):
@@ -751,7 +751,7 @@ def with_monitor(fn):
         })
         raise
 
-# Utilisation
+# Usage
 with_monitor(lambda: sync_database())
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-python"]'>copier</button></div>
         </div>
@@ -760,11 +760,11 @@ with_monitor(lambda: sync_database())
           <div class="docs-h2" data-i18n="docs.payload">payload du ping</div>
           <div class="docs-p"><span data-i18n="docs.payloadAll">Tous les champs sont optionnels sauf</span> <code style="background:var(--bg3);padding:1px 4px;border-radius:3px">status</code>.</div>
           <div class="docs-code" id="code-payload">{
-  "status":      "success" | "fail",    // obligatoire
-  "duration_ms": 4521,                  // durée en ms (pour détection d'anomalie)
-  "records":     15230,                 // nb d'enregistrements (pour output validation)
-  "exit_code":   0,                     // code de retour du script
-  "output":      "logs du script..."   // envoyé au LLM si status=fail (max 4000c)
+  "status":      "success" | "fail",    // required
+  "duration_ms": 4521,                  // duration in ms (for anomaly detection)
+  "records":     15230,                 // records processed (for output validation)
+  "exit_code":   0,                     // script exit code
+  "output":      "script logs..."      // analysed if status=fail (max 4000 chars)
 }
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-payload"]'>copier</button></div>
 
@@ -796,26 +796,26 @@ with_monitor(lambda: sync_database())
 
         <div class="docs-section">
           <div class="docs-h2" data-i18n="docs.apiRef">référence API</div>
-          <div class="docs-code" id="code-api">POST /ping/:ping_key              # Envoie un ping
-GET  /monitors                    # Liste les monitors
-POST /monitors                    # Crée un monitor
-PATCH /monitors/:id               # Modifie un monitor
-DELETE /monitors/:id              # Supprime un monitor
-GET  /monitors/:id/history        # Historique des pings
-POST /monitors/:id/pause          # Pause temporaire
-POST /monitors/:id/resume         # Reprend après pause
-POST /monitors/:id/acknowledge    # Acquitte les alertes
-POST /monitors/:id/snooze         # Snooze N minutes
-POST /monitors/:id/test           # Envoie une alerte de test
-GET  /dashboard/overview          # Stats globales
-GET  /dashboard/logs              # Journal d'activité
-GET  /dashboard/analyses          # Dernières analyses IA
-GET  /clients/me                  # Profil compte
-PATCH /clients/settings           # Paramètres (Slack, etc.)
-GET  /status/:monitor_id          # Page de statut publique
-GET  /health                      # Santé de l'API
+          <div class="docs-code" id="code-api">POST /ping/:ping_key              # Send a ping
+GET  /monitors                    # List monitors
+POST /monitors                    # Create a monitor
+PATCH /monitors/:id               # Update a monitor
+DELETE /monitors/:id              # Delete a monitor
+GET  /monitors/:id/history        # Ping history
+POST /monitors/:id/pause          # Pause temporarily
+POST /monitors/:id/resume         # Resume after a pause
+POST /monitors/:id/acknowledge    # Acknowledge alerts
+POST /monitors/:id/snooze         # Snooze for N minutes
+POST /monitors/:id/test           # Send a test alert
+GET  /dashboard/overview          # Global stats
+GET  /dashboard/logs              # Activity log
+GET  /dashboard/analyses          # Latest analyses
+GET  /clients/me                  # Account profile
+PATCH /clients/settings           # Settings (Slack, etc.)
+GET  /status/:monitor_id          # Public status page
+GET  /health                      # API health
 
-# Toutes les routes nécessitent : X-API-Key: votre_cle
+# All routes require: X-API-Key: your_key
 <button class="docs-copy" data-i18n="docs.copy" data-click="copyCode" data-args='["code-api"]'>copier</button></div>
         </div>
 
