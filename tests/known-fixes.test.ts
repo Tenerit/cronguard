@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { knownFix, KNOWN_FIX_COUNT } from '../src/services/llm/known-fixes'
+import { knownFix, KNOWN_FIX_COUNT, KNOWN_FIX_IDS, knownFixSteps } from '../src/services/llm/known-fixes'
+import { FIXES_EN } from '../src/services/llm/known-fixes.en'
 import { CASES } from '../eval/cases'
 import { PUBLIC_CASES } from '../eval/public-cases'
 
@@ -219,5 +220,26 @@ describe('corrections connues (packs)', () => {
       expect(f.action.length).toBeGreaterThan(15)
     }
     expect(seen.size).toBe(KNOWN_FIX_COUNT)   // tous les packs sont exercés par au moins un exemple
+  })
+})
+
+// Alertes en anglais (2026-12-01) : chaque fiche a sa version anglaise, de même forme.
+describe('corrections connues en anglais', () => {
+  it('chaque fiche a une traduction avec le même nombre d’étapes', () => {
+    for (const id of KNOWN_FIX_IDS) {
+      expect(FIXES_EN[id], id).toBeDefined()
+      expect(FIXES_EN[id].steps.length, id).toBe(knownFixSteps(id))
+      expect(FIXES_EN[id].cause.length, id).toBeGreaterThan(20)
+    }
+    expect(Object.keys(FIXES_EN).sort()).toEqual([...KNOWN_FIX_IDS].sort())
+  })
+
+  it('knownFix(logs, "en") rend la fiche en anglais, même id et même catégorie', () => {
+    const logs = '/opt/search/reindex.sh: line 4: es-reindex: command not found'
+    const fr = knownFix(logs)!, en = knownFix(logs, 'en')!
+    expect(en.id).toBe(fr.id)
+    expect(en.category).toBe(fr.category)
+    expect(en.cause).toMatch(/minimal PATH/)
+    expect(fr.cause).toMatch(/PATH minimal/)
   })
 })

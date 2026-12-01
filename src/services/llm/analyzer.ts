@@ -64,6 +64,7 @@ export interface JobContext {
   expectedMax?: number
   env?:         string
   notes?:       string   // runbook / notes opérateur du monitor (contexte client)
+  lang?:        'fr' | 'en'   // langue des alertes du compte (clients.lang) : causes et actions écrites dans cette langue
   logs:         string
   failCount7d?:        number
   successRate7d?:      number
@@ -364,30 +365,35 @@ function recordsOutOfRange(ctx: JobContext): boolean {
 
 // Sans log ni autre preuve, le modèle inventait une cause (« high/database » sur du vide).
 // On ne l'appelle pas : mieux vaut dire qu'on ne sait pas et indiquer quoi faire.
-type LogOnlyContext = Pick<JobContext, 'logs' | 'exitCode' | 'failCount7d' | 'correlatedFailures' | 'command' | 'runContext'>
+type LogOnlyContext = Pick<JobContext, 'logs' | 'exitCode' | 'failCount7d' | 'correlatedFailures' | 'command' | 'runContext' | 'lang'>
 
 function analysisWithoutEvidence(ctx: LogOnlyContext): AnalysisResult {
-  const exit = ctx.exitCode !== undefined ? ` (code de sortie ${ctx.exitCode})` : ''
+  const lang = ctx.lang ?? 'fr', E = lang === 'en'
+  const exit = ctx.exitCode !== undefined ? (E ? ` (exit code ${ctx.exitCode})` : ` (code de sortie ${ctx.exitCode})`) : ''
   // Pas de log, mais un constat du SDK (OOM, sortie attendue absente) : c'est lui qui établit la cause.
-  const seen = contextFinding('', ctx.runContext, ctx.exitCode)
+  const seen = contextFinding('', ctx.runContext, ctx.exitCode, lang)
   if (seen) return { cause: seen.cause, action: seen.action, prevention: '', checks: [], severity: 'high', category: seen.category,
     confidence: 'high', data_impact: 'possible', fix_minutes: 30, fromCache: false, correlatedMonitors: ctx.correlatedFailures,
     model: 'knowledge', finding: seen.id }
   // wget / curl lancés en silencieux (-q, -s) : le code de sortie de l'outil et la commande disent la cause.
-  const tool = commandToolFinding(ctx.command, ctx.exitCode)
+  const tool = commandToolFinding(ctx.command, ctx.exitCode, lang)
   if (tool) return { cause: tool.cause, action: tool.action, prevention: '', checks: [], severity: 'medium', category: tool.category,
     confidence: 'high', data_impact: 'possible', fix_minutes: 15, fromCache: false, correlatedMonitors: ctx.correlatedFailures,
     model: 'knowledge', finding: tool.id }
   // La commande envoie sa sortie dans un fichier : c'est là qu'est la cause (labo terrain 2, Django : « >> /var/log/cron.log »).
   const sent = /(?:^|[^0-9&])(?:1|2|&)?>>?\s*(\/(?!dev\/null)[^\s;|&]+)/.exec(ctx.command ?? '')?.[1]
   return {
-    cause:       sent ? `Échec sans log${exit} : la commande envoie sa sortie dans ${sent}, la cause y est écrite.`
-                      : `Échec sans log${exit} : cause impossible à déterminer.`,
-    action:      sent ? `Lire la fin de ${sent} sur l'hôte (tail -n 50 ${sent}).` : 'Consulter les logs du job sur son hôte.',
-    prevention:  'Envoyer la sortie du job dans le champ output du ping pour permettre l\'analyse.',
+    cause:       E ? (sent ? `Failure without logs${exit}: the command sends its output to ${sent}, the cause is written there.`
+                         : `Failure without logs${exit}: the cause cannot be determined.`)
+                   : (sent ? `Échec sans log${exit} : la commande envoie sa sortie dans ${sent}, la cause y est écrite.`
+                      : `Échec sans log${exit} : cause impossible à déterminer.`),
+    action:      E ? (sent ? `Read the end of ${sent} on the host (tail -n 50 ${sent}).` : "Check the job's logs on its host.")
+                   : (sent ? `Lire la fin de ${sent} sur l'hôte (tail -n 50 ${sent}).` : 'Consulter les logs du job sur son hôte.'),
+    prevention:  E ? "Send the job's output in the ping's output field so it can be analysed."
+                   : 'Envoyer la sortie du job dans le champ output du ping pour permettre l\'analyse.',
     checks:      [
-      'Logs du job sur son hôte',
-      ...(ctx.correlatedFailures?.length ? [`Infra commune avec : ${ctx.correlatedFailures.join(', ')}`] : []),
+      E ? "The job's logs on its host" : 'Logs du job sur son hôte',
+      ...(ctx.correlatedFailures?.length ? [E ? `Shared infrastructure with: ${ctx.correlatedFailures.join(', ')}` : `Infra commune avec : ${ctx.correlatedFailures.join(', ')}`] : []),
     ],
     severity:    (ctx.failCount7d ?? 0) >= 3 ? 'high' : 'medium',
     category:    'unknown',
@@ -413,30 +419,31 @@ export function llmEnabled(): boolean {
 // (command-lint) puis son environnement réel (run-context, relevé par le SDK). Un fait observé
 // prime sur une fiche générale.
 export function groundWithKnownFix<T extends Pick<AnalysisResult, 'cause' | 'action' | 'category' | 'checks' | 'confidence' | 'knownFix' | 'finding'>>(
-  res: T, cleanLogs: string, job?: Pick<JobContext, 'command' | 'runContext' | 'exitCode'>,
+  res: T, cleanLogs: string, job?: Pick<JobContext, 'command' | 'runContext' | 'exitCode' | 'lang'>,
 ): T {
-  const kf = knownFix(cleanLogs)
-  const observed = commandFinding(job?.command && sanitizeLogs(job.command).clean, cleanLogs) ?? explainScriptRisks(job?.runContext?.script?.risks, cleanLogs) ?? contextFinding(cleanLogs, job?.runContext, job?.exitCode)
+  const lang = job?.lang ?? 'fr'
+  const kf = knownFix(cleanLogs, lang)
+  const observed = commandFinding(job?.command && sanitizeLogs(job.command).clean, cleanLogs, lang) ?? explainScriptRisks(job?.runContext?.script?.risks, cleanLogs, lang) ?? contextFinding(cleanLogs, job?.runContext, job?.exitCode, lang)
   if (observed) return { ...res, cause: observed.cause, action: observed.action, category: observed.category,
     checks: kf ? kf.steps.slice(0, 3) : res.checks, confidence: 'high', finding: observed.id, ...(kf ? { knownFix: kf } : {}) }
   // Sans fiche : sens officiel d'un code (curl / rsync dans les logs, sinon code de sortie 126/127/128+N).
   // Un code de sortie dit CE QUI s'est passé (tué, introuvable), pas toujours pourquoi : confiance moyenne.
   if (!kf) {
-    const tool = toolCodeFinding(cleanLogs)
-    const exit = tool ? null : commandToolFinding(job?.command, job?.exitCode) ?? exitCodeFinding(job?.exitCode)
+    const tool = toolCodeFinding(cleanLogs, lang)
+    const exit = tool ? null : commandToolFinding(job?.command, job?.exitCode, lang) ?? exitCodeFinding(job?.exitCode, lang)
     const coded = tool ?? exit
     if (coded) return { ...res, cause: coded.cause, action: coded.action, category: coded.category,
       confidence: tool ? 'high' : 'medium', finding: coded.id }
     // Sans fiche ni code, la cause vient seule du modèle. S'il ne fait que recopier la ligne d'erreur,
     // on ne le présente pas comme une cause : on le dit (mesuré : le 3B recopie le symptôme).
     const echoed = restatedLine(res.cause, cleanLogs)
-    if (echoed) return { ...res, cause: `Cause non établie par l'analyse : le job s'arrête sur « ${echoed} ». Voir les lignes liées.`, confidence: 'low' }
+    if (echoed) return { ...res, cause: lang === 'en' ? `Cause not established by the analysis: the job stops on "${echoed}". See the related lines.` : `Cause non établie par l'analyse : le job s'arrête sur « ${echoed} ». Voir les lignes liées.`, confidence: 'low' }
     // Il se dit « high » sur un symptôme recopié : une confiance haute exige une fiche ou un fait.
     return res.confidence === 'high' ? { ...res, confidence: 'medium' } : res
   }
   // Fiche à plusieurs hypothèses (« A, B ou C ») : vraie en général, pas forcément ici → confiance moyenne.
   // shortcut: détection par « ou » dans la cause ; une échelle de certitude par fiche serait plus juste.
-  const certain = !/\bou\b/.test(kf.cause)
+  const certain = !(lang === 'en' ? /\bor\b/ : /\bou\b/).test(kf.cause)
   return { ...res, cause: kf.cause, action: kf.action, category: kf.category, checks: kf.steps.slice(0, 3), confidence: certain ? 'high' : 'medium', knownFix: kf }
 }
 
@@ -454,7 +461,7 @@ function restatedLine(cause: string, logs: string): string | null {
 }
 
 /** Une source déterministe établit-elle la cause ? (mêmes sources et même ordre que groundWithKnownFix) */
-export function hasCertainKnowledge(cleanLogs: string, job: Pick<JobContext, 'command' | 'runContext' | 'exitCode'>): boolean {
+export function hasCertainKnowledge(cleanLogs: string, job: Pick<JobContext, 'command' | 'runContext' | 'exitCode' | 'lang'>): boolean {
   const observed = commandFinding(job.command && sanitizeLogs(job.command).clean, cleanLogs) ?? explainScriptRisks(job.runContext?.script?.risks, cleanLogs) ?? contextFinding(cleanLogs, job.runContext, job.exitCode)
   return !!(observed || knownFix(cleanLogs) || toolCodeFinding(cleanLogs))
 }
@@ -464,14 +471,20 @@ export function hasCertainKnowledge(cleanLogs: string, job: Pick<JobContext, 'co
 export function analysisWithoutModel(ctx: LogOnlyContext): AnalysisResult {
   const { clean } = sanitizeLogs(ctx.logs)
   if (!clean.trim()) return analysisWithoutEvidence(ctx)
-  const kf = knownFix(clean)
-  const line = evidenceLines(clean, kf?.title ?? '')[0]
+  const lang = ctx.lang ?? 'fr', E = lang === 'en'
+  const kf = knownFix(clean, lang)
+  // evidenceLines compare au titre FRANÇAIS de la fiche (mots partagés avec le log) : on lui passe celui-là.
+  const line = evidenceLines(clean, knownFix(clean)?.title ?? '')[0]
   const base: AnalysisResult = {
-    cause:       kf ? kf.cause : line ? `Cause non établie (aucune fiche ne correspond) : le job s'arrête sur « ${line} ».` : 'Cause non établie : aucune ligne d\'erreur reconnue dans les logs.',
-    action:      kf ? kf.action : "Lancer les commandes de test ci-dessous : elles reproduisent la panne dans l'environnement exact du cron.",
-    prevention:  kf ? kf.steps[kf.steps.length - 1] : "Une fois la cause trouvée, l'enregistrer (✏️) : elle sera reconnue la prochaine fois, sur tous vos jobs.",
+    cause:       kf ? kf.cause : E
+      ? (line ? `Cause not established (no known failure matches): the job stops on "${line}".` : 'Cause not established: no recognised error line in the logs.')
+      : (line ? `Cause non établie (aucune fiche ne correspond) : le job s'arrête sur « ${line} ».` : 'Cause non établie : aucune ligne d\'erreur reconnue dans les logs.'),
+    action:      kf ? kf.action : E ? "Run the test commands below: they reproduce the failure in cron's exact environment."
+      : "Lancer les commandes de test ci-dessous : elles reproduisent la panne dans l'environnement exact du cron.",
+    prevention:  kf ? kf.steps[kf.steps.length - 1] : E ? 'Once you find the cause, record it (✏️): it will be recognised next time, on all your jobs.'
+      : "Une fois la cause trouvée, l'enregistrer (✏️) : elle sera reconnue la prochaine fois, sur tous vos jobs.",
     // Sans fiche : les commandes de test (reproduire dans l'environnement du cron, écarts constatés).
-    checks:      kf ? kf.steps.slice(1, 3) : diagnosticChecks(ctx.command && sanitizeLogs(ctx.command).clean, ctx.runContext),
+    checks:      kf ? kf.steps.slice(1, 3) : diagnosticChecks(ctx.command && sanitizeLogs(ctx.command).clean, ctx.runContext, lang),
     severity:    (ctx.failCount7d ?? 0) >= 3 ? 'high' : 'medium',
     category:    kf?.category ?? 'unknown',
     confidence:  kf ? 'medium' : 'low',
@@ -506,7 +519,7 @@ export async function analyzeFailure(
   // Sans fiche ni fait constaté : « cause non établie » + commandes de test (diagnosticChecks), sans modèle.
   // LLM_DEDUCTION=on rétablit l'analyse libre par le modèle (comparaison, ou choix explicite de l'opérateur).
   if (process.env.LLM_DEDUCTION !== 'on') return atLeastHighIfRecurring(analysisWithoutModel(ctx), ctx)
-  const hash = hashError(ctx.jobName, clean)
+  const hash = hashError(ctx.jobName, clean) + (ctx.lang === 'en' ? ':en' : '')
 
   const cached = await fromCache(hash)
   if (cached) {

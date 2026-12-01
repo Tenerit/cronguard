@@ -312,13 +312,14 @@ monitorsRouter.post('/analyze/preview', asyncHandler(async (req, res) => {
     duration_ms:  z.number().int().positive().optional(),
     avg_duration: z.number().int().positive().optional(),
     schedule:     z.string().max(120).optional(),
+    lang:         z.enum(['fr', 'en']).optional(),   // langue du dashboard : causes dans la même langue
   })
 
   const parsed = Schema.safeParse(req.body)
   if (!parsed.success)
     return res.status(400).json({ error: parsed.error.flatten() })
 
-  const { logs, job_name, env, exit_code, duration_ms, avg_duration, schedule } = parsed.data
+  const { logs, job_name, env, exit_code, duration_ms, avg_duration, schedule, lang } = parsed.data
   // Playground diagnostic (2026-11-10) : le même chemin qu'une vraie panne — faits établis tout de suite (fiches,
   // codes, commande ; pas de déduction par le modèle par défaut), puis l'explication de l'IA locale si
   // LLM_EXPLAIN_MODEL est défini. Plus de contrôle préalable du modèle 3B : il ne sert plus par défaut.
@@ -326,10 +327,10 @@ monitorsRouter.post('/analyze/preview', asyncHandler(async (req, res) => {
   const { explainAnalysis } = await import('../../services/llm/explain')
   const clean = sanitizeLogs(logs).clean
   const ctx = { jobName: job_name, clientId: res.locals.clientId, monitorId: 'preview', env, schedule,
-    duration: duration_ms, avgDuration: avg_duration, exitCode: exit_code, logs }
+    duration: duration_ms, avgDuration: avg_duration, exitCode: exit_code, logs, lang }
   if (!llmEnabled()) {
     const analysis = analysisWithoutModel(ctx)
-    return res.json({ ...analysis, evidence: evidenceLines(clean, analysis.cause), known_fix: knownFix(clean),
+    return res.json({ ...analysis, evidence: evidenceLines(clean, analysis.cause), known_fix: knownFix(clean, lang),
       _meta: { job_name, env, model: 'none', logs_length: logs.length, ai: false } })
   }
 
@@ -341,8 +342,8 @@ monitorsRouter.post('/analyze/preview', asyncHandler(async (req, res) => {
   try {
     const analysis = await analyzeFailure(ctx, 120_000, { skipRateLimit: true }) ?? analysisWithoutModel(ctx)
     const evidence = evidenceLines(clean, analysis.cause)
-    const explanation = await explainAnalysis(analysis, clean, evidence[0], 120_000).catch(() => null)
-    res.json({ ...analysis, explanation, evidence, known_fix: knownFix(clean),
+    const explanation = lang === 'en' ? null : await explainAnalysis(analysis, clean, evidence[0], 120_000).catch(() => null)   // explication mesurée en français seulement
+    res.json({ ...analysis, explanation, evidence, known_fix: knownFix(clean, lang),
       _meta: { job_name, env, model: analysis.model, explainModel: process.env.LLM_EXPLAIN_MODEL || null, logs_length: logs.length } })
   } finally {
     await redis.del(lockKey)

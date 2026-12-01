@@ -124,7 +124,10 @@ export async function explainAnalysis(a: AnalysisResult, cleanLogs: string, line
 
 /** Une explication par TYPE de panne (cause + ligne décisive normalisée), gardée 30 jours : une panne qui revient
  *  ne refait pas tourner le modèle. Le 7B ne travaille que sur les pannes nouvelles. */
-export async function explainCached(a: AnalysisResult, cleanLogs: string, line?: string): Promise<string | null> {
+export async function explainCached(a: AnalysisResult, cleanLogs: string, line?: string, lang: 'fr' | 'en' = 'fr'): Promise<string | null> {
+  // shortcut: prompt, garde-fous (« ou », mots vides) et mesures de l'essai 4b sont en français ; pas d'explication
+  // pour un compte en anglais tant qu'une version anglaise n'est pas mesurée (la cause anglaise est déjà en clair).
+  if (lang === 'en') return null
   if (!process.env.LLM_EXPLAIN_MODEL || !established(a)) return null
   const key = 'explain:' + createHash('sha256').update(`${process.env.LLM_EXPLAIN_MODEL}\n${a.cause}\n${fingerprintLogs(line ?? '')}`).digest('hex').slice(0, 32)
   const hit = await redis.get(key).catch(() => null)

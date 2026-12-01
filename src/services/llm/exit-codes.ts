@@ -56,6 +56,54 @@ const WGET: Record<number, [string, string]> = {
   7: ['wget : erreur de protocole (réponse inattendue du serveur).', 'Relancer sans -q pour voir l\'échange ; vérifier l\'URL et le proxy.'],
   8: ['wget : le serveur a répondu par une erreur (404, 500, 403…).', 'Ouvrir l\'URL appelée : la page n\'existe pas, ou le serveur refuse ce chemin.'],
 }
+// English text of the tables above, same keys (alert language = English).
+const SIGNALS_EN: Record<number, [string, string]> = {
+  2:  ['the job was interrupted (Ctrl-C or a stop requested by another process)', 'Find what interrupts the job (another script, a manual stop); rerun.'],
+  6:  ['the program stopped itself on a fatal error (assertion, double free, abort())', 'Read the last log lines before the stop; check for a recent update of the program or its libraries.'],
+  9:  ['the job was killed without warning: most often by the kernel for lack of memory (OOM killer), otherwise by a hard timeout or a kill -9', 'Check dmesg -T | grep -i "killed process"; lower the memory peak or raise the limit.'],
+  11: ['the program crashed on an invalid memory access (bug, or incompatible library)', 'Check recent updates of the program and libraries; reproduce by hand to get the trace.'],
+  13: ['the job was writing to a pipe whose reader closed (e.g. command | head), or a cut connection', 'Check the command downstream of the pipe; ignore SIGPIPE if truncated output is intended.'],
+  15: ['the job received a stop request: timeout (timeout, TimeoutStartSec), machine or container shutdown or restart, or kill', "Find the origin: the job's time limit, a scheduled restart, a container deployment at the same time."],
+}
+const CURL_EN: Record<number, [string, string]> = {
+  3:  ['The URL given to curl is malformed (empty or badly escaped variable in the command).', 'Print the URL actually passed to curl (echo); quote the URL.'],
+  7:  ['curl could not connect: nothing is listening on the host and port called (service stopped, wrong port, firewall refusing).', 'Check that the service is running and listening (nc -zv <host> <port>), then rerun.'],
+  18: ['The curl transfer ended before the end of the file: the connection was cut midway.', 'Rerun with resume (curl -C -) and retries (--retry).'],
+  22: ['The server answered with an HTTP error >= 400 (curl -f): URL, permissions or the service on the server side.', 'Rerun without -f to read the response code and body (curl -i).'],
+  23: ['curl could not write what it received: disk full or destination directory not writable for the cron user.', 'Check disk space (df -h) and permissions on the destination directory.'],
+  28: ['The curl operation timed out: the remote service does not answer, or too slowly.', 'Check the remote service state; raise --max-time only if the duration is normal.'],
+  35: ['The TLS handshake failed (protocol or cipher not supported on both sides, or an interfering proxy).', 'Test with curl -v to see the failing step; update curl/OpenSSL.'],
+  47: ['Too many redirects: the URL loops (often http <-> https or a login page).', 'Call the final URL directly; check for a redirect to a login page.'],
+  51: ["The server's certificate does not match the name called.", 'Call the host by a name the certificate covers; do not disable verification.'],
+  52: ['The server closed the connection without answering (application crashed behind it, or wrong protocol/port).', 'Check the called service logs at the same time.'],
+  56: ['The connection was cut while receiving (reset by the server or a network device).', 'Rerun with --retry; check the server logs.'],
+  60: ["The server's certificate cannot be verified with the machine's known authorities (internal CA, incomplete chain, or outdated certificate store).", 'Update the store (update-ca-certificates) or pass the CA to curl (--cacert); do not use -k.'],
+  67: ['The FTP/SFTP server refused the user name or password.', "Check the credentials the job reads (the cron user's .netrc file, variables)."],
+  78: ['The requested remote file does not exist (wrongly computed path or name, e.g. a date).', 'Print the remote path actually requested; check how it is computed.'],
+}
+const RSYNC_EN: Record<number, [string, string]> = {
+  1:   ['rsync rejects the command: syntax error or unknown option (often missing quotes around -e).', 'Print the exact rsync command; quote -e "ssh …".'],
+  2:   ['The two rsync are incompatible (versions or options), or the remote shell prints stray text at login.', 'Check that nothing is printed at the remote SSH login (.bashrc); align the versions.'],
+  3:   ['rsync cannot find a requested source/destination file or directory.', "Check the paths (absolute) and the cron user's permissions."],
+  5:   ['The rsync protocol could not start on the remote side (rsync missing on the server, or remote command refused).', 'Check that rsync is installed on the remote side and that the SSH key allows the command.'],
+  10:  ['Network error between the two machines (connection impossible or cut).', 'Test the SSH connection alone; check the network and the firewall.'],
+  11:  ['rsync could not read or write a file (disk full, permissions, read-only filesystem).', 'Check disk space and permissions on the destination.'],
+  12:  ['The rsync stream was interrupted: the SSH connection was cut, the remote rsync crashed, or the remote disk is full.', 'Read the lines just above (remote side); check remote disk space and the SSH connection.'],
+  14:  ['rsync could not create a process (memory exhausted, often on very large file trees).', 'Check available memory; split the sync by subdirectory.'],
+  30:  ['rsync timed out (--timeout): network or disk too slow.', 'Check the network and disk load; adjust --timeout if needed.'],
+  255: ['The SSH connection used by rsync failed (key refused, host unreachable, unknown host key).', 'Test ssh alone with the same key, as the cron user.'],
+}
+const WGET_EN: Record<number, [string, string]> = {
+  2: ['wget rejects the command line (unknown or mistyped option, or invalid .wgetrc).', 'Print the exact command; check the options and the quotes around the URL.'],
+  3: ['wget cannot write the output file (permissions, disk full, missing directory).', "Check the destination directory (-O / -P) and the cron user's permissions."],
+  4: ['wget: network failure (name not found, connection refused or timed out).', 'Test the URL with curl -v as the cron user; check DNS and the firewall.'],
+  5: ["wget: the server's TLS certificate is not verified.", "Install the certificates (ca-certificates) or fix the server's certificate; avoid --no-check-certificate."],
+  6: ['wget: user name or password refused by the server.', 'Check --user / --password or the .netrc file read by the cron user.'],
+  7: ['wget: protocol error (unexpected answer from the server).', 'Rerun without -q to see the exchange; check the URL and the proxy.'],
+  8: ['wget: the server answered with an error (404, 500, 403…).', 'Open the called URL: the page does not exist, or the server refuses that path.'],
+}
+type Lang = 'fr' | 'en'
+const pick = <T>(lang: Lang, fr: T, en: T): T => lang === 'en' ? en : fr
 const WGET_VALUE_OPTS = new Set(['-O', '-o', '-a', '-P', '-t', '-T', '-U', '-e', '-i', '-B', '-w', '-Q', '-l', '--header', '--user', '--password', '--post-data', '--output-document', '--directory-prefix', '--tries', '--timeout'])
 
 /** Outil appelé par la commande (après VAR=…, sudo, time, nice, env) et ses arguments, jusqu'au premier opérateur. */
@@ -71,7 +119,7 @@ function toolArgs(command: string | undefined): { tool: string; args: string[] }
 }
 
 /** wget ou curl sans message (-q, -s) : la commande et le code de sortie suffisent. Mot isolé pris pour une 2e adresse. */
-export function commandToolFinding(command: string | undefined, exitCode: number | undefined): Finding | null {
+export function commandToolFinding(command: string | undefined, exitCode: number | undefined, lang: Lang = 'fr'): Finding | null {
   const t = toolArgs(command)
   if (!t) return null
   if (t.tool === 'wget') {
@@ -84,41 +132,48 @@ export function commandToolFinding(command: string | undefined, exitCode: number
     }
     const stray = pos.find(p => !/:\/\//.test(p))
     if (stray && pos.length > 1 && exitCode !== 0) return { id: 'wget-stray-arg', category: 'code',
-      cause: `wget a reçu « ${stray.slice(0, 80)} » comme une adresse de plus : la ligne contient sans doute un espace au lieu d'un « / » (ou d'un « ? ») dans l'URL.`,
-      action: "Écrire l'URL d'un seul tenant et la mettre entre guillemets." }
+      cause: pick(lang, `wget a reçu « ${stray.slice(0, 80)} » comme une adresse de plus : la ligne contient sans doute un espace au lieu d'un « / » (ou d'un « ? ») dans l'URL.`,
+        `wget received "${stray.slice(0, 80)}" as one more address: the line probably has a space instead of a "/" (or a "?") in the URL.`),
+      action: pick(lang, "Écrire l'URL d'un seul tenant et la mettre entre guillemets.", 'Write the URL in one piece and quote it.') }
     if (exitCode !== undefined && WGET[exitCode]) return { id: `wget-${exitCode}`, category: exitCode === 3 ? 'resources' : exitCode === 2 ? 'code' : 'network',
-      cause: `Code ${exitCode} de wget : ${WGET[exitCode][0]}`, action: WGET[exitCode][1] }
+      cause: pick(lang, `Code ${exitCode} de wget : ${WGET[exitCode][0]}`, `wget exit code ${exitCode}: ${WGET_EN[exitCode][0]}`), action: pick(lang, WGET, WGET_EN)[exitCode][1] }
   }
   if (t.tool === 'curl' && exitCode !== undefined && CURL[exitCode])
-    return { id: `curl-${exitCode}`, category: exitCode === 23 ? 'resources' : exitCode === 22 || exitCode === 67 ? 'dependency' : 'network', cause: CURL[exitCode][0], action: CURL[exitCode][1] }
+    return { id: `curl-${exitCode}`, category: exitCode === 23 ? 'resources' : exitCode === 22 || exitCode === 67 ? 'dependency' : 'network', cause: pick(lang, CURL, CURL_EN)[exitCode][0], action: pick(lang, CURL, CURL_EN)[exitCode][1] }
   return null
 }
 
 /** Code de curl ou de rsync lu dans les logs (prioritaire : plus précis qu'un code de sortie). */
-export function toolCodeFinding(logs: string): Finding | null {
+export function toolCodeFinding(logs: string, lang: Lang = 'fr'): Finding | null {
   const c = /curl: \((\d+)\)|\[curl\] (\d+):/.exec(logs)
   const cn = c ? Number(c[1] ?? c[2]) : NaN
-  if (CURL[cn]) return { id: `curl-${cn}`, category: cn === 23 ? 'resources' : cn === 22 || cn === 67 ? 'dependency' : 'network', cause: CURL[cn][0], action: CURL[cn][1] }
+  if (CURL[cn]) return { id: `curl-${cn}`, category: cn === 23 ? 'resources' : cn === 22 || cn === 67 ? 'dependency' : 'network', cause: pick(lang, CURL, CURL_EN)[cn][0], action: pick(lang, CURL, CURL_EN)[cn][1] }
   const r = /rsync (?:error|warning):[^\n]*\(code (\d+)\)/.exec(logs)
   const rn = r ? Number(r[1]) : NaN
-  if (RSYNC[rn]) return { id: `rsync-${rn}`, category: rn === 11 || rn === 14 ? 'resources' : rn === 1 || rn === 3 ? 'code' : 'network', cause: RSYNC[rn][0], action: RSYNC[rn][1] }
+  if (RSYNC[rn]) return { id: `rsync-${rn}`, category: rn === 11 || rn === 14 ? 'resources' : rn === 1 || rn === 3 ? 'code' : 'network', cause: pick(lang, RSYNC, RSYNC_EN)[rn][0], action: pick(lang, RSYNC, RSYNC_EN)[rn][1] }
   // Code de sortie rapporté par cron lui-même (syslog) ou par run-parts (cron.daily…) : même sens que 126/127/128+N.
   const c2 = /grandchild #\d+ failed with exit status (\d+)|exited with return code (\d+)/.exec(logs)
-  const viaCron = c2 ? exitCodeFinding(Number(c2[1] ?? c2[2])) : null
+  const viaCron = c2 ? exitCodeFinding(Number(c2[1] ?? c2[2]), lang) : null
   if (viaCron) return { ...viaCron, id: `cron-${viaCron.id}` }
   return null
 }
 
 /** Code de sortie du job : seulement les codes qui ont un sens précis (126, 127, 128+N). */
-export function exitCodeFinding(exitCode: number | undefined): Finding | null {
+export function exitCodeFinding(exitCode: number | undefined, lang: Lang = 'fr'): Finding | null {
   if (exitCode === 126) return { id: 'exit-126', category: 'code',
-    cause: "Code 126 : la commande a été trouvée mais ne peut pas être exécutée (droit d'exécution manquant, volume monté noexec, ou fichier qui n'est pas un exécutable).",
-    action: 'Vérifier les droits (chmod +x) et le montage (findmnt -T <fichier>), ou lancer via son interpréteur (bash script.sh).' }
+    cause: pick(lang, "Code 126 : la commande a été trouvée mais ne peut pas être exécutée (droit d'exécution manquant, volume monté noexec, ou fichier qui n'est pas un exécutable).",
+      'Code 126: the command was found but cannot be executed (missing execute permission, volume mounted noexec, or a file that is not an executable).'),
+    action: pick(lang, 'Vérifier les droits (chmod +x) et le montage (findmnt -T <fichier>), ou lancer via son interpréteur (bash script.sh).',
+      'Check the permissions (chmod +x) and the mount (findmnt -T <file>), or run it through its interpreter (bash script.sh).') }
   if (exitCode === 127) return { id: 'exit-127', category: 'dependency',
-    cause: "Code 127 : la commande est introuvable dans le PATH du cron (PATH minimal /usr/bin:/bin) ou son nom est faux.",
-    action: 'Appeler la commande en chemin absolu (command -v <outil>) ou définir PATH= en tête de la crontab.' }
+    cause: pick(lang, "Code 127 : la commande est introuvable dans le PATH du cron (PATH minimal /usr/bin:/bin) ou son nom est faux.",
+      "Code 127: the command cannot be found in cron's PATH (minimal PATH /usr/bin:/bin) or its name is wrong."),
+    action: pick(lang, 'Appeler la commande en chemin absolu (command -v <outil>) ou définir PATH= en tête de la crontab.',
+      'Call the command by its absolute path (command -v <tool>) or set PATH= at the top of the crontab.') }
   if (exitCode !== undefined && exitCode > 128 && SIGNALS[exitCode - 128]) {
     const [name, why, fix] = SIGNALS[exitCode - 128]
+    if (lang === 'en') return { id: `exit-${exitCode}`, category: exitCode === 137 ? 'resources' : exitCode === 143 ? 'timeout' : 'code',
+      cause: `Code ${exitCode} = ${name}: ${SIGNALS_EN[exitCode - 128][0]}.`, action: SIGNALS_EN[exitCode - 128][1] }
     return { id: `exit-${exitCode}`, category: exitCode === 137 ? 'resources' : exitCode === 143 ? 'timeout' : 'code',
       cause: `Code ${exitCode} = ${name} : ${why}.`, action: fix }
   }

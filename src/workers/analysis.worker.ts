@@ -16,6 +16,7 @@ import { knownFix }      from '../services/llm/known-fixes'
 import { planHasAI }     from '../config/plans'
 import { shouldAlert, clearAlert }  from '../services/alerts/dedup'
 import { sendAlert, sendRecovery } from '../services/alerts'
+import { langOf }        from '../services/alerts/i18n'
 import { hashError, sanitizeLogs } from '../services/sanitizer'
 import { getPingQueue, getAnalysisQueue, PingJob, AnalysisJob } from '../queue'
 import { getRedis }      from '../config/redis'
@@ -369,7 +370,7 @@ function createAnalysisWorker() {
           exitCode:    ctx.exitCode, records: ctx.records,
           expectedMin: ctx.expectedMin, expectedMax: ctx.expectedMax,
           logs:        ctx.logs,
-          command:     ctx.command, runContext: ctx.runContext,
+          command:     ctx.command, runContext: ctx.runContext, lang: langOf(client.lang),
           failCount7d:        ctx.failCount7d,
           successRate7d:      ctx.successRate7d,
           durationTrend:      ctx.durationTrend,
@@ -378,7 +379,7 @@ function createAnalysisWorker() {
           timePattern:        ctx.timePattern,
           fewShotExamples:    ctx.fewShotExamples as import('../services/llm/analyzer').FewShotExample[] | undefined,
         }) ?? analysisWithoutModel({ logs: ctx.logs, command: ctx.command, runContext: ctx.runContext,
-          failCount7d: ctx.failCount7d, exitCode: ctx.exitCode, correlatedFailures: ctx.correlatedFailures })   // LLM en panne ou saturé : on garde ce que les logs disent
+          failCount7d: ctx.failCount7d, exitCode: ctx.exitCode, correlatedFailures: ctx.correlatedFailures, lang: langOf(client.lang) })   // LLM en panne ou saturé : on garde ce que les logs disent
       : null
 
     let analysisId: string | undefined
@@ -389,7 +390,7 @@ function createAnalysisWorker() {
       if (changed.length) analysis.changed = changed.slice(0, 3).map(c => c.label + (c.before !== undefined ? ` : ${c.before} → ${c.after}` : ''))
       analysis.step = stepFact(ctx.runContext) ?? undefined
       // La correction vérifiée ou la fiche d'équipe (validées chez vous) priment : pas de fiche générique à côté.
-      analysis.knownFix = analysis.verifiedFix || analysis.finding?.startsWith('team-') ? null : knownFix(clean)
+      analysis.knownFix = analysis.verifiedFix || analysis.finding?.startsWith('team-') ? null : knownFix(clean, langOf(client.lang))
     }
     if (analysis) {
       const ins = await db.query(
@@ -452,7 +453,7 @@ function createAnalysisWorker() {
     // Rôle de l'IA : explication en langage simple d'une cause ÉTABLIE, après l'alerte (ne la retarde jamais).
     if (analysis && analysisId) {
       const id = analysisId, a = analysis
-      explainCached(a, sanitizeLogs(ctx.logs).clean, a.evidence?.[0])
+      explainCached(a, sanitizeLogs(ctx.logs).clean, a.evidence?.[0], langOf(client.lang))
         .then(text => text ? db.query(`UPDATE analyses SET explanation = $2 WHERE id = $1`, [id, text]) : null)
         .catch(err => logger.warn('[Explain] échec', { err: String(err) }))
     }

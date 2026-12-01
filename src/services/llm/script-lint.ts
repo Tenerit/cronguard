@@ -105,15 +105,15 @@ export function lintScript(text: string, path = '', lang: 'fr' | 'en' = 'fr'): F
 }
 
 /** La règle du script qui explique l'échec (sa ligne d'erreur est dans les logs), sinon null. */
-export function scriptFinding(text: string | undefined, logs: string, path = ''): Finding | null {
+export function scriptFinding(text: string | undefined, logs: string, path = '', lang: 'fr' | 'en' = 'fr'): Finding | null {
   if (!text || !logs) return null
   const r = matching(text, path).find(x => x.when.test(logs))
-  return r ? { id: r.id, category: r.category, cause: r.cause, action: r.action } : null
+  return r ? { id: r.id, category: r.category, cause: lang === 'en' ? r.en[0] : r.cause, action: lang === 'en' ? r.en[1] : r.action } : null
 }
 
 /** Risques déjà relevés (ids, sans le texte du script) : celui dont la ligne d'erreur est dans les logs explique l'échec. */
-export function explainScriptRisks(risks: string[] | undefined, logs: string): Finding | null {
+export function explainScriptRisks(risks: string[] | undefined, logs: string, lang: 'fr' | 'en' = 'fr'): Finding | null {
   if (!risks?.length || !logs) return null
   const r = RULES.find(x => risks.includes(x.id) && x.when.test(logs))
-  return r ? { id: r.id, category: r.category, cause: r.cause, action: r.action } : null
+  return r ? { id: r.id, category: r.category, cause: lang === 'en' ? r.en[0] : r.cause, action: lang === 'en' ? r.en[1] : r.action } : null
 }

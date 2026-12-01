@@ -2260,7 +2260,7 @@ async function runPreview() {
   try {
     const r = await api('/monitors/analyze/preview', {
       method: 'POST',
-      body: JSON.stringify({ logs, job_name: jobName, env, exit_code: exitCode })
+      body: JSON.stringify({ logs, job_name: jobName, env, exit_code: exitCode, lang: LANG === 'fr' ? 'fr' : 'en' })
     })
     renderPreviewResult(r)
   } catch(e) {

@@ -13,6 +13,7 @@
 // pannes de cron), AVANT la collecte du jeu de test public suivant : elles n'ont pas vu ces cas.
 
 import type { ErrorCategory } from './analyzer'
+import { FIXES_EN } from './known-fixes.en'
 
 export interface KnownFix {
   id:       string
@@ -1201,11 +1202,17 @@ const FIXES: Array<KnownFix & { match: RegExp }> = [
   },
 ]
 
-export function knownFix(logs: string): KnownFix | null {
+export function knownFix(logs: string, lang: 'fr' | 'en' = 'fr'): KnownFix | null {
   if (!logs) return null
   const f = FIXES.find(x => x.match.test(logs))
-  return f ? { id: f.id, category: f.category, title: f.title, cause: f.cause, action: f.action, steps: f.steps } : null
+  if (!f) return null
+  const t = lang === 'en' ? FIXES_EN[f.id] ?? f : f   // shortcut: a fiche missing from FIXES_EN falls back to French; the test forbids it
+  return { id: f.id, category: f.category, title: t.title, cause: t.cause, action: t.action, steps: t.steps }
 }
+
+/** Ids des fiches, dans l'ordre (pour vérifier que chaque fiche a sa traduction). */
+export const KNOWN_FIX_IDS = FIXES.map(f => f.id)
+export const knownFixSteps = (id: string): number => FIXES.find(f => f.id === id)?.steps.length ?? -1
 
 /** Ligne de log qui déclenche la fiche : c'est LA preuve à montrer, pas une ligne « proche » de la cause. */
 export function knownFixLine(logs: string): string | null {
